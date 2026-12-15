@@ -1,0 +1,10 @@
+{
+  "name": "yeastar-hubspot-calling",
+  "version": "0.1.0",
+  "private": true,
+  "description": "HubSpot calling provider that hands the number to Yeastar Linkus Desktop via tel: links",
+  "type": "module",
+  "scripts": {
+    "test": "node --test"
+  }
+}
