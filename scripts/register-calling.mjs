@@ -8,7 +8,8 @@ if (!appId || !key || !url) {
   process.exit(1);
 }
 
-const endpoint = `https://api.hubapi.com/crm/extensions/calling/2026-09/${appId}/settings?hapikey=${encodeURIComponent(key)}`;
+const apiBase = process.env.HUBSPOT_API_BASE || "https://api.hubapi.com";
+const endpoint = `${apiBase}/crm/extensions/calling/2026-09/${appId}/settings?hapikey=${encodeURIComponent(key)}`;
 const settings = {
   name: 'Yeastar (Linkus)',
   url,
