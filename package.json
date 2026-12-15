@@ -5,6 +5,14 @@
   "description": "HubSpot calling provider that hands the number to Yeastar Linkus Desktop via tel: links",
   "type": "module",
   "scripts": {
-    "test": "node --test"
+    "test": "node --test",
+    "build": "node scripts/build.mjs"
+  },
+  "dependencies": {
+    "@hubspot/calling-extensions-sdk": "^0.9.7"
+  },
+  "devDependencies": {
+    "esbuild": "^0.28.2",
+    "serve": "^14.2.8"
   }
 }
