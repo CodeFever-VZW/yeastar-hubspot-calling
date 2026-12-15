@@ -9,7 +9,17 @@ if (!appId || !key || !url) {
 }
 
 const endpoint = `https://api.hubapi.com/crm/extensions/calling/2026-09/${appId}/settings?hapikey=${encodeURIComponent(key)}`;
-const settings = { name: 'Yeastar (Linkus)', url, width: 400, height: 300, isReady: IS_READY === 'true', supportsCustomObjects: false };
+const settings = {
+  name: 'Yeastar (Linkus)',
+  url,
+  width: 400,
+  height: 300,
+  isReady: IS_READY === 'true',
+  supportsCustomObjects: false,
+  supportsInboundCalling: false,
+  usesCallingWindow: false,
+  usesRemote: false,
+};
 
 const existing = await fetch(endpoint);
 const method = existing.ok ? 'PATCH' : 'POST';

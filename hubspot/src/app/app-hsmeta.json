@@ -1,0 +1,31 @@
+{
+  "uid": "yeastar_linkus_calling_app",
+  "type": "app",
+  "config": {
+    "description": "CodeFever: HubSpot's Call button hands the number to Yeastar Linkus Desktop.",
+    "name": "Yeastar (Linkus)",
+    "distribution": "private",
+    "auth": {
+      "type": "static",
+      "requiredScopes": [
+        "oauth",
+        "crm.objects.contacts.read"
+      ],
+      "optionalScopes": [],
+      "conditionallyRequiredScopes": []
+    },
+    "permittedUrls": {
+      "fetch": [
+        "https://api.hubapi.com"
+      ],
+      "iframe": [
+        "https://codefever-vzw.github.io"
+      ],
+      "img": []
+    },
+    "support": {
+      "documentationUrl": "https://github.com/CodeFever-VZW/yeastar-hubspot-calling",
+      "supportUrl": "https://github.com/CodeFever-VZW/yeastar-hubspot-calling/issues"
+    }
+  }
+}
