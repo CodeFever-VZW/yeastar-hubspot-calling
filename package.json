@@ -12,6 +12,7 @@
     "@hubspot/calling-extensions-sdk": "^0.9.7"
   },
   "devDependencies": {
+    "@hubspot/cli": "^8.21.0",
     "esbuild": "^0.28.2",
     "serve": "^14.2.8"
   }
