@@ -56,3 +56,17 @@ test('a second dial opens the new number', () => {
   assert.deepEqual(calls.openTel, ['tel:+3291234567', 'tel:+32470123456']);
   assert.deepEqual(calls.outgoingCall.map((c) => c.externalCallId), ['id-1', 'id-2']);
 });
+
+test('a full ready + dial cycle never asks HubSpot to create a call record', () => {
+  const { panel, calls } = setup();
+  panel.onReady({});
+  panel.onDialNumber({ phoneNumber: '+32 470 12 34 56' });
+  panel.onDialNumber({ phoneNumber: '0470123456' });
+  // Spike 2026-12-15: Yeastar owns the call record, so the panel sends no end-of-call events.
+  assert.deepEqual(calls.callEnded, []);
+  assert.deepEqual(calls.callCompleted, []);
+  for (const payload of [...calls.initialized, ...calls.outgoingCall]) {
+    assert.notEqual(payload.createEngagement, true);
+    assert.equal('engagementId' in payload, false);
+  }
+});
