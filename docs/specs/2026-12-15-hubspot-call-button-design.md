@@ -19,7 +19,7 @@ Call pop-ups, call logging, recordings and contact sync stay with Yeastar's own 
 ## Goals
 1. "Yeastar (Linkus)" appears as a calling provider in HubSpot's "Call from" menu.
 2. Clicking **Call** (contact, company, task) with that provider opens Linkus Desktop dialling the number.
-3. HubSpot creates **no** call record of its own (`createEngagement: false`); Yeastar's call journal logs the call.
+3. ~~HubSpot creates no call record of its own~~ **Changed 2026-12-16 (Jonathan: "Our app logs calls"):** Yeastar's call journal is rejected by HubSpot (`INVALID_OWNER_ID`, also after re-linking), so the panel has HubSpot create the call record (`createEngagement: true`), owned by the HubSpot user who clicks Call. A "Gesprek afgerond" button (or hanging up in HubSpot) closes the call so HubSpot shows the notes/outcome form. No duration or recording: the panel does not see the end of the Linkus call. Calls dialled straight from Linkus or the Chrome extension get no record. If Yeastar's journal starts working, switch one of the two off to avoid double records.
 4. Short Dutch instructions in the panel, including what to do if Linkus doesn't open.
 
 ## Non-goals
@@ -35,7 +35,7 @@ Call pop-ups, call logging, recordings and contact sync stay with Yeastar's own 
 1. **HubSpot app** — project-based app (HubSpot CLI, `hs project create`) in **CodeFever's** HubSpot developer account, installed only in portal 26056058. Registers calling settings (`POST /crm/extensions/calling/2026-09/{appId}/settings`: `name: "Yeastar (Linkus)"`, `url`, `width`, `height`, `isReady`).
 2. **Panel page** — one static HTML/JS page using `@hubspot/calling-extensions-sdk`, hosted on **GitHub Pages in the CodeFever-VZW GitHub organisation** (my call: free, no secrets, consistent with "CodeFever owns it").
    - `onReady` → `initialized({ isLoggedIn: true, isAvailable: true })`.
-   - `onDialNumber(payload)` → open `tel:<number as HubSpot gives it, E.164>`; then `outgoingCall({ createEngagement: false, toNumber, externalCallId: <random>, dialingContext: payload })` and end the session without an engagement.
+   - `onDialNumber(payload)` → open `tel:<number as HubSpot gives it, E.164>`; then `outgoingCall({ createEngagement: true, toNumber, externalCallId: <random>, dialingContext: payload })` and end the session without an engagement.
    - Panel text: "Linkus belt nu +32 … — het gesprek loopt verder in Linkus." plus a **Opnieuw proberen** link (a plain `tel:` link) and a short help line ("Gebeurt er niets? Kijk of Linkus Desktop open is en sta 'Linkus openen' toe in Chrome.").
 
 ## Biggest risk → spike first

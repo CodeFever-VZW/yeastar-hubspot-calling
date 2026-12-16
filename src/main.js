@@ -8,6 +8,10 @@ const TEXT = {
   retry: 'Opnieuw proberen',
   help: "Gebeurt er niets? Kijk of Linkus Desktop open is en sta 'Linkus openen' toe in Chrome.",
   error: (n) => `Dit nummer kan niet gebeld worden: ${n}`,
+  logged: { pending: 'Gesprek wordt gelogd in HubSpot…', ok: 'Gesprek gelogd in HubSpot.', failed: 'Het gesprek kon niet in HubSpot gelogd worden.' },
+  end: 'Gesprek afgerond',
+  endHelp: 'Klaar met bellen? Klik op Gesprek afgerond om notities en de uitkomst toe te voegen.',
+  ended: (n) => `Gesprek met ${n} afgerond. Vul de notities in HubSpot aan.`,
 };
 
 function clickLink(uri, target) {
@@ -45,11 +49,20 @@ function render(state) {
   };
   if (state.view === 'calling') {
     p(TEXT.calling(state.number), 'lead');
+    p(TEXT.logged[state.logged] ?? '', state.logged === 'failed' ? 'error' : 'status-log');
+    const end = document.createElement('button');
+    end.type = 'button';
+    end.textContent = TEXT.end;
+    end.addEventListener('click', () => panel.endCall());
+    p('').appendChild(end);
+    p(TEXT.endHelp, 'help');
     const retry = document.createElement('a');
     retry.href = state.uri;
     retry.textContent = TEXT.retry;
     p('').appendChild(retry);
     p(TEXT.help, 'help');
+  } else if (state.view === 'ended') {
+    p(TEXT.ended(state.number), 'lead');
   } else if (state.view === 'error') {
     p(TEXT.error(state.number), 'lead error');
   } else {
@@ -72,6 +85,9 @@ try {
     eventHandlers: {
       onReady: (data) => panel.onReady(data),
       onDialNumber: (payload) => panel.onDialNumber(payload),
+      onCreateEngagementSucceeded: (data) => panel.onCreateEngagementSucceeded(data),
+      onCreateEngagementFailed: (data) => panel.onCreateEngagementFailed(data),
+      onEndCall: () => panel.onEndCall(),
     },
   });
 } catch (err) {

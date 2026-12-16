@@ -27,18 +27,18 @@ test('onReady tells HubSpot the user is logged in and shows idle', () => {
   assert.deepEqual(calls.render, [{ view: 'idle' }]);
 });
 
-test('onDialNumber opens tel: and reports the call without an engagement', () => {
+test('onDialNumber opens tel: and asks HubSpot to log the call', () => {
   const { panel, calls } = setup();
   const payload = { phoneNumber: '+32 9 123 45 67', countryCode: 'BE' };
   panel.onDialNumber(payload);
   assert.deepEqual(calls.openTel, ['tel:+3291234567']);
   assert.equal(calls.outgoingCall.length, 1);
   const call = calls.outgoingCall[0];
-  assert.equal(call.createEngagement, false);
+  assert.equal(call.createEngagement, true);
   assert.equal(call.toNumber, '+3291234567');
   assert.equal(call.externalCallId, 'id-1');
   assert.equal(call.dialingContext, payload);
-  assert.deepEqual(calls.render.at(-1), { view: 'calling', number: '+3291234567', uri: 'tel:+3291234567' });
+  assert.deepEqual(calls.render.at(-1), { view: 'calling', number: '+3291234567', uri: 'tel:+3291234567', logged: 'pending' });
 });
 
 test('an undialable number shows an error and does not call', () => {
@@ -57,16 +57,65 @@ test('a second dial opens the new number', () => {
   assert.deepEqual(calls.outgoingCall.map((c) => c.externalCallId), ['id-1', 'id-2']);
 });
 
-test('a full ready + dial cycle never asks HubSpot to create a call record', () => {
+test('a created engagement is shown as logged', () => {
   const { panel, calls } = setup();
-  panel.onReady({});
-  panel.onDialNumber({ phoneNumber: '+32 470 12 34 56' });
-  panel.onDialNumber({ phoneNumber: '0470123456' });
-  // Spike 2026-12-15: Yeastar owns the call record, so the panel sends no end-of-call events.
+  panel.onDialNumber({ phoneNumber: '+3291234567' });
+  panel.onCreateEngagementSucceeded({ engagementId: 555 });
+  assert.deepEqual(calls.render.at(-1), { view: 'calling', number: '+3291234567', uri: 'tel:+3291234567', logged: 'ok' });
+});
+
+test('a failed engagement is shown, the call itself still goes through Linkus', () => {
+  const { panel, calls } = setup();
+  panel.onDialNumber({ phoneNumber: '+3291234567' });
+  panel.onCreateEngagementFailed({});
+  assert.deepEqual(calls.openTel, ['tel:+3291234567']);
+  assert.equal(calls.render.at(-1).logged, 'failed');
+});
+
+test('endCall closes the logged call so HubSpot shows the notes form', () => {
+  const { panel, calls } = setup();
+  panel.onDialNumber({ phoneNumber: '+3291234567' });
+  panel.onCreateEngagementSucceeded({ engagementId: 555 });
+  panel.endCall();
+  assert.deepEqual(calls.callEnded, [{ externalCallId: 'id-1', engagementId: 555, callEndStatus: 'COMPLETED' }]);
+  assert.deepEqual(calls.callCompleted, [{ externalCallId: 'id-1', engagementId: 555, hideWidget: false }]);
+  assert.deepEqual(calls.render.at(-1), { view: 'ended', number: '+3291234567' });
+});
+
+test('hanging up in HubSpot (onEndCall) closes the call the same way', () => {
+  const { panel, calls } = setup();
+  panel.onDialNumber({ phoneNumber: '+3291234567' });
+  panel.onCreateEngagementSucceeded({ engagementId: 7 });
+  panel.onEndCall();
+  assert.equal(calls.callEnded.length, 1);
+  assert.equal(calls.callCompleted.length, 1);
+});
+
+test('a call is closed only once', () => {
+  const { panel, calls } = setup();
+  panel.onDialNumber({ phoneNumber: '+3291234567' });
+  panel.onCreateEngagementSucceeded({ engagementId: 7 });
+  panel.endCall();
+  panel.onEndCall();
+  panel.endCall();
+  assert.equal(calls.callEnded.length, 1);
+  assert.equal(calls.callCompleted.length, 1);
+});
+
+test('endCall without an open call does nothing', () => {
+  const { panel, calls } = setup();
+  panel.endCall();
   assert.deepEqual(calls.callEnded, []);
   assert.deepEqual(calls.callCompleted, []);
-  for (const payload of [...calls.initialized, ...calls.outgoingCall]) {
-    assert.notEqual(payload.createEngagement, true);
-    assert.equal('engagementId' in payload, false);
-  }
+});
+
+test('dialling again closes the previous open call first', () => {
+  const { panel, calls } = setup();
+  panel.onDialNumber({ phoneNumber: '+3291234567' });
+  panel.onCreateEngagementSucceeded({ engagementId: 1 });
+  panel.onDialNumber({ phoneNumber: '+32470123456' });
+  assert.deepEqual(calls.callCompleted, [{ externalCallId: 'id-1', engagementId: 1, hideWidget: false }]);
+  panel.onCreateEngagementSucceeded({ engagementId: 2 });
+  panel.endCall();
+  assert.deepEqual(calls.callCompleted.at(-1), { externalCallId: 'id-2', engagementId: 2, hideWidget: false });
 });
