@@ -1,6 +1,7 @@
 // Registers or updates the "Yeastar (Linkus)" calling settings for the HubSpot app.
 // Usage: HUBSPOT_APP_ID=... HUBSPOT_DEVELOPER_API_KEY=... WIDGET_URL=... [IS_READY=true] node scripts/register-calling.mjs
 // Credentials come from the environment only; never commit them.
+import { chooseMethod } from './calling-settings.mjs';
 
 const { HUBSPOT_APP_ID: appId, HUBSPOT_DEVELOPER_API_KEY: key, WIDGET_URL: url, IS_READY } = process.env;
 if (!appId || !key || !url) {
@@ -23,7 +24,11 @@ const settings = {
 };
 
 const existing = await fetch(endpoint);
-const method = existing.ok ? 'PATCH' : 'POST';
+const method = chooseMethod(existing.status);
+if (!method) {
+  console.error(`GET failed: ${existing.status} ${await existing.text()}`);
+  process.exit(1);
+}
 const res = await fetch(endpoint, { method, headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(settings) });
 const body = await res.text();
 if (!res.ok) {

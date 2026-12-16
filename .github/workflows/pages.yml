@@ -1,8 +1,8 @@
 name: Deploy panel to GitHub Pages
 
+# Deploys only when started by hand: since the panel is live for every colleague,
+# a push to main must not reach them without a deliberate release step.
 on:
-  push:
-    branches: [main]
   workflow_dispatch:
 
 permissions:

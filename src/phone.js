@@ -9,6 +9,8 @@ export function toTelUri(rawNumber, countryCode = 'BE') {
   if (!raw) return { ok: false, reason: 'empty' };
 
   let number = raw
+    .replace(/\s*\([^)]*[a-z][^)]*\)\s*$/i, '') // trailing note like "(privé)"
+    .replace(/^\s*\(\s*(\+\d+)\s*\)/, '$1') // "(+32) 470…"
     .replace(/\s*(ext\.?|x|#)\s*\d+$/i, '') // extension: dial the main number
     .replace(/\(0\)/g, '');
 

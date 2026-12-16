@@ -4,3 +4,4 @@ public/dist/
 hubspot.config.yml
 .env*
 .superpowers/
+public/index.html

@@ -55,3 +55,12 @@ test('a 0 written after the country code is dropped', () => {
 test('more than 15 digits (e.g. two numbers in one field) is invalid', () => {
   assert.equal(toTelUri('+32 470 12 34 56 / 0478 11 22 33').ok, false);
 });
+
+test('a country code in brackets is accepted', () => {
+  assert.equal(toTelUri('(+32) 470 12 34 56').e164, '+32470123456');
+});
+
+test('a note in brackets after the number is ignored', () => {
+  assert.equal(toTelUri('0470 12 34 56 (privé)').e164, '+32470123456');
+  assert.equal(toTelUri('+32 9 123 45 67 (kantoor)').e164, '+3291234567');
+});

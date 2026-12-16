@@ -20,11 +20,13 @@ npm run build   # bundles src/ into public/dist/main.js
 
 ## Deploy the panel
 
-Push to `main`, then check that the "Deploy panel to GitHub Pages" workflow ran. If it didn't start, run it by hand:
+The panel is live for every colleague, so a push to `main` does **not** deploy. Release by starting the workflow by hand once `main` is tested:
 
 ```bash
 gh workflow run pages.yml --ref main
 ```
+
+The build writes `public/index.html` from `src/index.html` with a content hash on the script and stylesheet, so a release reaches colleagues within GitHub Pages' ~10-minute page cache.
 
 ## Update the HubSpot app
 
@@ -34,7 +36,7 @@ cd hubspot && npx hs project upload --account personal && npx hs project install
 
 ## Update the calling settings
 
-Needs the **developer API key of portal 26056058** (the account that owns the app; a test-account key gives `APP_NOT_OWNED_BY_PORTAL`). The portal is on HubSpot's EU servers. Run in your own terminal; the key is read hidden and never stored:
+The script only creates settings when HubSpot answers 404; any other error stops it. Needs the **developer API key of portal 26056058** (the account that owns the app; a test-account key gives `APP_NOT_OWNED_BY_PORTAL`). The portal is on HubSpot's EU servers. Run in your own terminal (not the Claude chat input, which can't take typed input); the key is read hidden and never stored. The command is for zsh, the Mac default; in bash use `read -s -p "Developer API key: " KEY` instead of `read -s "KEY?Developer API key: "`.
 
 ```bash
 read -s "KEY?Developer API key: " && echo && HUBSPOT_API_BASE=https://api-eu1.hubapi.com HUBSPOT_APP_ID=67035146 HUBSPOT_DEVELOPER_API_KEY="$KEY" WIDGET_URL="https://codefever-vzw.github.io/yeastar-hubspot-calling/?mode=iframe" IS_READY=true node scripts/register-calling.mjs; unset KEY
@@ -45,4 +47,6 @@ read -s "KEY?Developer API key: " && echo && HUBSPOT_API_BASE=https://api-eu1.hu
 ## Known limits
 
 - Only calls started with HubSpot's Call button are logged; no duration or recording.
+- The key goes in the URL (`?hapikey=`), because that is how HubSpot's calling-settings API takes a developer API key. The script never prints it.
+- For a national number (`0470…`) the country comes from what HubSpot passes as `countryCode`, default Belgium.
 - Yeastar's own call journal is rejected by HubSpot (`INVALID_OWNER_ID`). If it is fixed, switch one of the two off to avoid double records.
