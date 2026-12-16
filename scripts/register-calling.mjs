@@ -19,7 +19,7 @@ const settings = {
   supportsCustomObjects: false,
   supportsInboundCalling: false,
   usesCallingWindow: false,
-  usesRemote: false,
+  usesRemote: true, // remote-only: panel lives in the nav-bar remote, no calling-window tab
 };
 
 const existing = await fetch(endpoint);
