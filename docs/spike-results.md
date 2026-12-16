@@ -19,3 +19,4 @@ Decision: `iframe` stays the default mode. The panel sends no end-of-call events
 - Registered remote-only (`usesRemote: true`, `usesCallingWindow: false`): the extra calling-window tab no longer opens.
 - Yeastar's call journal still fails after re-linking (`INVALID_OWNER_ID 64880036`, PBX log 20261216). Decision (Jonathan): the panel has HubSpot create the call record (`createEngagement: true`), closed with "Gesprek afgerond" or HubSpot's hang-up.
 - Retest in portal 26056058 after deploy (Pages run 49771051316, app build #3): Jonathan reports it works, no extra tab.
+- Went live 2026-12-16 10:23: calling settings set to `isReady: true` in portal 26056058 (run by Jonathan). Review fixes deployed in Pages run 49773237091.
