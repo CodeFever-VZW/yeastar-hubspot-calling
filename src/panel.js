@@ -5,19 +5,32 @@
 import { toTelUri } from './phone.js';
 
 export function createPanel({ sdk, openTel, render, newId }) {
-  let current = null; // { externalCallId, engagementId, number, uri, logged }
+  let current = null; // the call shown in the panel
+  const awaiting = []; // calls whose engagement id has not arrived yet, oldest first
 
   const show = () => render({ view: 'calling', number: current.number, uri: current.uri, logged: current.logged });
 
-  function finish() {
-    if (!current) return false;
-    const { externalCallId, engagementId } = current;
+  function close(call) {
+    const { externalCallId, engagementId } = call;
     sdk.callEnded({ externalCallId, engagementId, callEndStatus: 'COMPLETED' });
     sdk.callCompleted({ externalCallId, engagementId, hideWidget: false });
-    const number = current.number;
+  }
+
+  // Ends the shown call. If HubSpot has not created its record yet, it is closed when the id arrives.
+  function finish() {
+    if (!current) return;
+    const call = current;
     current = null;
-    render({ view: 'ended', number });
-    return true;
+    if (call.engagementId !== undefined) close(call);
+    else call.closeRequested = true;
+    render({ view: 'ended', number: call.number });
+  }
+
+  // Engagement events may not say which call they belong to: match by externalCallId, else oldest first.
+  function takeAwaiting(data) {
+    let i = awaiting.findIndex((c) => c.externalCallId === data?.externalCallId);
+    if (i === -1) i = 0;
+    return awaiting.splice(i, 1)[0];
   }
 
   return {
@@ -28,13 +41,14 @@ export function createPanel({ sdk, openTel, render, newId }) {
 
     onDialNumber(payload) {
       const number = toTelUri(payload?.phoneNumber, payload?.countryCode);
+      finish();
       if (!number.ok) {
         render({ view: 'error', number: String(payload?.phoneNumber ?? '') });
         return;
       }
-      finish();
       openTel(number.uri);
       current = { externalCallId: newId(), engagementId: undefined, number: number.e164, uri: number.uri, logged: 'pending' };
+      awaiting.push(current);
       sdk.outgoingCall({
         externalCallId: current.externalCallId,
         toNumber: number.e164,
@@ -46,16 +60,19 @@ export function createPanel({ sdk, openTel, render, newId }) {
     },
 
     onCreateEngagementSucceeded(data) {
-      if (!current) return;
-      current.engagementId = data?.engagementId;
-      current.logged = 'ok';
-      show();
+      const call = takeAwaiting(data);
+      if (!call) return;
+      call.engagementId = data?.engagementId;
+      call.logged = 'ok';
+      if (call.closeRequested) close(call);
+      else if (call === current) show();
     },
 
-    onCreateEngagementFailed() {
-      if (!current) return;
-      current.logged = 'failed';
-      show();
+    onCreateEngagementFailed(data) {
+      const call = takeAwaiting(data);
+      if (!call) return;
+      call.logged = 'failed';
+      if (call === current) show();
     },
 
     onEndCall() {

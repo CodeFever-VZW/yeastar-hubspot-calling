@@ -119,3 +119,48 @@ test('dialling again closes the previous open call first', () => {
   panel.endCall();
   assert.deepEqual(calls.callCompleted.at(-1), { externalCallId: 'id-2', engagementId: 2, hideWidget: false });
 });
+
+test('review: quick double dial gives each call its own engagement', () => {
+  const { panel, calls } = setup();
+  panel.onDialNumber({ phoneNumber: '+3291234567' });
+  panel.onDialNumber({ phoneNumber: '+32470123456' });
+  panel.onCreateEngagementSucceeded({ engagementId: 1 });
+  panel.onCreateEngagementSucceeded({ engagementId: 2 });
+  panel.endCall();
+  assert.deepEqual(calls.callCompleted, [
+    { externalCallId: 'id-1', engagementId: 1, hideWidget: false },
+    { externalCallId: 'id-2', engagementId: 2, hideWidget: false },
+  ]);
+  assert.ok(calls.callEnded.every((c) => c.engagementId !== undefined));
+});
+
+test('review: engagement events are matched by externalCallId when HubSpot sends it', () => {
+  const { panel, calls } = setup();
+  panel.onDialNumber({ phoneNumber: '+3291234567' });
+  panel.onDialNumber({ phoneNumber: '+32470123456' });
+  panel.onCreateEngagementSucceeded({ externalCallId: 'id-2', engagementId: 2 });
+  panel.onCreateEngagementSucceeded({ externalCallId: 'id-1', engagementId: 1 });
+  panel.endCall();
+  assert.deepEqual(calls.callCompleted.map((c) => [c.externalCallId, c.engagementId]), [['id-1', 1], ['id-2', 2]]);
+});
+
+test('review: ending before the engagement exists closes it once the id arrives', () => {
+  const { panel, calls } = setup();
+  panel.onDialNumber({ phoneNumber: '+3291234567' });
+  panel.endCall();
+  assert.deepEqual(calls.callEnded, []);
+  assert.deepEqual(calls.render.at(-1), { view: 'ended', number: '+3291234567' });
+  panel.onCreateEngagementSucceeded({ engagementId: 5 });
+  assert.deepEqual(calls.callEnded, [{ externalCallId: 'id-1', engagementId: 5, callEndStatus: 'COMPLETED' }]);
+  assert.deepEqual(calls.callCompleted, [{ externalCallId: 'id-1', engagementId: 5, hideWidget: false }]);
+  assert.deepEqual(calls.render.at(-1), { view: 'ended', number: '+3291234567' });
+});
+
+test('review: a bad number closes the open call before showing the error', () => {
+  const { panel, calls } = setup();
+  panel.onDialNumber({ phoneNumber: '+3291234567' });
+  panel.onCreateEngagementSucceeded({ engagementId: 9 });
+  panel.onDialNumber({ phoneNumber: 'abc' });
+  assert.equal(calls.callCompleted.length, 1);
+  assert.deepEqual(calls.render.at(-1), { view: 'error', number: 'abc' });
+});

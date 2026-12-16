@@ -45,3 +45,13 @@ test('letters or too few digits are invalid', () => {
 test('national number with unknown country code is invalid', () => {
   assert.deepEqual(toTelUri('0470123456', 'XX'), { ok: false, reason: 'invalid' });
 });
+
+test('a 0 written after the country code is dropped', () => {
+  assert.equal(toTelUri('+32 09 123 45 67').e164, '+3291234567');
+  assert.equal(toTelUri('0032 0470 12 34 56').e164, '+32470123456');
+  assert.equal(toTelUri('+31 06 12345678').e164, '+31612345678');
+});
+
+test('more than 15 digits (e.g. two numbers in one field) is invalid', () => {
+  assert.equal(toTelUri('+32 470 12 34 56 / 0478 11 22 33').ok, false);
+});

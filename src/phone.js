@@ -2,6 +2,7 @@
 
 const COUNTRY_PREFIX = { BE: '32', NL: '31', FR: '33', DE: '49', LU: '352', GB: '44' };
 const MIN_DIGITS = 6;
+const MAX_DIGITS = 15; // E.164 limit
 
 export function toTelUri(rawNumber, countryCode = 'BE') {
   const raw = String(rawNumber ?? '').trim();
@@ -26,7 +27,11 @@ export function toTelUri(rawNumber, countryCode = 'BE') {
     }
   }
 
-  if (digits.length < MIN_DIGITS || /[a-z]/i.test(number.replace(/^\s*\+/, ''))) {
+  // "+32 09 …" or "0032 0470 …": a national 0 written after the country code is not dialled.
+  const cc = Object.values(COUNTRY_PREFIX).find((p) => digits.startsWith(p + '0'));
+  if (cc) digits = cc + digits.slice(cc.length + 1);
+
+  if (digits.length < MIN_DIGITS || digits.length > MAX_DIGITS || /[a-z]/i.test(number.replace(/^\s*\+/, ''))) {
     return { ok: false, reason: 'invalid' };
   }
 
