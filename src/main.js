@@ -1,6 +1,7 @@
 // Browser entry: wires the panel logic to the HubSpot SDK, the page and a tel: hand-off strategy.
 import CallingExtensions from '@hubspot/calling-extensions-sdk';
 import { createPanel } from './panel.js';
+import { isEmbeddedByHubSpot } from './embed.js';
 
 const TEXT = {
   idle: 'Klik in HubSpot op Bellen om via Linkus te bellen.',
@@ -79,19 +80,29 @@ let sdk = { initialized() {}, outgoingCall() {}, callEnded() {}, callCompleted()
 const panel = createPanel({ sdk: { initialized: (o) => sdk.initialized(o), outgoingCall: (o) => sdk.outgoingCall(o), callEnded: (o) => sdk.callEnded(o), callCompleted: (o) => sdk.callCompleted(o) }, openTel, render, newId });
 
 render({ view: 'idle' });
-try {
-  sdk = new CallingExtensions({
-    debugMode: params.has('debug'),
-    eventHandlers: {
-      onReady: (data) => panel.onReady(data),
-      onDialNumber: (payload) => panel.onDialNumber(payload),
-      onCreateEngagementSucceeded: (data) => panel.onCreateEngagementSucceeded(data),
-      onCreateEngagementFailed: (data) => panel.onCreateEngagementFailed(data),
-      onEndCall: () => panel.onEndCall(),
-    },
-  });
-} catch (err) {
-  console.warn('HubSpot calling SDK not available; panel shown outside HubSpot.', err);
+const embedded = isEmbeddedByHubSpot({
+  isTop: window.top === window,
+  ancestorOrigins: location.ancestorOrigins,
+  referrer: document.referrer,
+});
+if (embedded) {
+  try {
+    sdk = new CallingExtensions({
+      debugMode: params.has('debug'),
+      eventHandlers: {
+        onReady: (data) => panel.onReady(data),
+        onDialNumber: (payload) => panel.onDialNumber(payload),
+        onCreateEngagementSucceeded: (data) => panel.onCreateEngagementSucceeded(data),
+        onCreateEngagementFailed: (data) => panel.onCreateEngagementFailed(data),
+        onEndCall: () => panel.onEndCall(),
+      },
+    });
+  } catch (err) {
+    console.warn('HubSpot calling SDK not available.', err);
+  }
+} else {
+  // Not inside HubSpot: never start the SDK, so another site cannot make Linkus dial.
+  console.warn('Panel not started: it only works inside HubSpot.', Array.from(location.ancestorOrigins ?? []), document.referrer);
 }
 
 if (params.has('debug')) window.__panel = panel;
